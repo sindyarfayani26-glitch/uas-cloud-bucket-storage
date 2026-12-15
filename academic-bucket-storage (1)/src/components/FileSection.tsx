@@ -1,0 +1,330 @@
+import React, { useState } from 'react';
+import {
+  Download,
+  Eye,
+  File,
+  FileArchive,
+  FileImage,
+  FileSpreadsheet,
+  FileText,
+  Trash2,
+  UploadCloud,
+} from 'lucide-react';
+import type { FileCategory, StoredFile } from '../types/storage';
+import { formatBytes, formatUploadDate } from '../utils/storageLogic';
+
+interface FileSectionProps {
+  files: StoredFile[];
+  locationLabel: string;
+  highlightedFileId: string | null;
+  onTriggerUpload: () => void;
+  onFilesDropped: (fileList: FileList) => void;
+  onPreviewFile: (file: StoredFile) => void;
+  onDownloadFile: (file: StoredFile) => void;
+  onRequestDeleteFile: (file: StoredFile) => void;
+}
+
+function renderFileIcon(category: FileCategory) {
+  switch (category) {
+    case 'pdf':
+      return (
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600">
+          <FileText className="h-4 w-4" aria-hidden="true" />
+        </div>
+      );
+    case 'docx':
+      return (
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#2B6CB0]">
+          <FileText className="h-4 w-4" aria-hidden="true" />
+        </div>
+      );
+    case 'xlsx':
+      return (
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+          <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+        </div>
+      );
+    case 'image':
+      return (
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+          <FileImage className="h-4 w-4" aria-hidden="true" />
+        </div>
+      );
+    case 'archive':
+      return (
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+          <FileArchive className="h-4 w-4" aria-hidden="true" />
+        </div>
+      );
+    default:
+      return (
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+          <File className="h-4 w-4" aria-hidden="true" />
+        </div>
+      );
+  }
+}
+
+export const FileSection: React.FC<FileSectionProps> = ({
+  files,
+  locationLabel,
+  highlightedFileId,
+  onTriggerUpload,
+  onFilesDropped,
+  onPreviewFile,
+  onDownloadFile,
+  onRequestDeleteFile,
+}) => {
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.currentTarget.contains(e.relatedTarget as Node)) {
+      return;
+    }
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      onFilesDropped(e.dataTransfer.files);
+    }
+  };
+
+  return (
+    <section aria-labelledby="file-section-heading">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id="file-section-heading"
+          className="text-base font-bold text-[#0F2942] sm:text-lg"
+        >
+          Daftar File ({files.length})
+        </h2>
+        <span className="text-xs font-medium text-slate-500">{locationLabel}</span>
+      </div>
+
+      {/* Dropzone Wrapper (always active for drag & drop) */}
+      <div
+        data-testid="file-dropzone"
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`rounded-xl shadow-sm transition-colors ${
+          isDragging
+            ? 'border-2 border-dashed border-[#2B6CB0] bg-[#EBF4FF]/80'
+            : files.length === 0
+              ? 'border-2 border-dashed border-slate-300 bg-white'
+              : 'border border-slate-200/80 bg-white'
+        }`}
+      >
+        {files.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EBF4FF] text-[#2B6CB0]">
+              <UploadCloud className="h-7 w-7" aria-hidden="true" />
+            </div>
+
+            <h3 className="mt-4 text-base font-bold text-[#0F2942]">
+              Belum ada file di folder ini
+            </h3>
+            <p className="mt-1.5 max-w-md text-sm text-slate-500">
+              Unggah dokumen atau file apa saja (PDF, DOCX, XLSX, JPG, ZIP, dll.) dengan drag &amp;
+              drop atau klik tombol Unggah File
+            </p>
+
+            <button
+              type="button"
+              onClick={onTriggerUpload}
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0F2942] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#1A365D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B6CB0] whitespace-nowrap"
+            >
+              <span>+ Unggah File Sekarang</span>
+            </button>
+          </div>
+        ) : (
+          <div>
+            {/* Compact Dropzone Strip at top of populated table */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b border-dashed border-slate-200 bg-[#F8FAFC] px-4 py-3">
+              <div className="flex items-center gap-2.5 text-xs text-slate-600">
+                <UploadCloud className="h-4 w-4 text-[#2B6CB0]" aria-hidden="true" />
+                <span>
+                  Tarik &amp; lepas file baru ke area ini untuk mengunggah ke{' '}
+                  <strong className="font-semibold text-[#0F2942]">{locationLabel}</strong>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onTriggerUpload}
+                className="text-xs font-semibold text-[#2B6CB0] hover:text-[#0F2942] hover:underline whitespace-nowrap"
+              >
+                + Tambah File
+              </button>
+            </div>
+
+            {/* Mobile File Cards */}
+            <ul className="divide-y divide-slate-100 sm:hidden" role="list">
+              {files.map((file) => {
+                const isHighlighted = file.id === highlightedFileId;
+                return (
+                  <li
+                    key={file.id}
+                    className={`p-4 ${isHighlighted ? 'bg-[#EBF4FF]/80' : ''}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      {renderFileIcon(file.category)}
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-[#0F2942]">
+                          {file.name}
+                        </div>
+                        <div className="mt-1 text-xs text-slate-500 tabular-nums">
+                          <span className="font-mono-tabular uppercase">
+                            {file.extension || 'FILE'}
+                          </span>{' '}
+                          · {formatBytes(file.size)} · {formatUploadDate(file.uploadedAt)}
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onPreviewFile(file)}
+                            aria-label={`Lihat ${file.name}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-[#2B6CB0] hover:text-[#0F2942]"
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Lihat</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDownloadFile(file)}
+                            aria-label={`Download ${file.name}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1A365D]"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Download</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onRequestDeleteFile(file)}
+                            aria-label={`Hapus ${file.name}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#E53E3E] hover:border-red-200 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Hapus</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Desktop File Table */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                    <th scope="col" className="px-4 py-3">
+                      Nama File
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Format
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right">
+                      Ukuran
+                    </th>
+                    <th scope="col" className="px-4 py-3">
+                      Tanggal Unggah
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right">
+                      Aksi
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {files.map((file) => {
+                    const isHighlighted = file.id === highlightedFileId;
+                    return (
+                      <tr
+                        key={file.id}
+                        className={`transition-colors hover:bg-[#F8FAFC] ${
+                          isHighlighted ? 'bg-[#EBF4FF]/80' : ''
+                        }`}
+                      >
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            {renderFileIcon(file.category)}
+                            <span className="max-w-xs truncate font-medium text-[#0F2942] sm:max-w-sm">
+                              {file.name}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="font-mono-tabular text-xs font-medium text-slate-600 uppercase">
+                            {file.extension || 'FILE'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono-tabular text-xs font-medium text-slate-700">
+                          {formatBytes(file.size)}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                          {formatUploadDate(file.uploadedAt)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onPreviewFile(file)}
+                              aria-label={`Lihat ${file.name}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-[#2B6CB0] hover:text-[#0F2942] whitespace-nowrap"
+                            >
+                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Lihat</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDownloadFile(file)}
+                              aria-label={`Download ${file.name}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#0F2942] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1A365D] whitespace-nowrap"
+                            >
+                              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Download</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onRequestDeleteFile(file)}
+                              aria-label={`Hapus ${file.name}`}
+                              className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-[#E53E3E]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
