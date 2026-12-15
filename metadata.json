@@ -1,0 +1,6 @@
+{
+  "name": "Academic Bucket Storage",
+  "description": "Simulasi sistem penyimpanan dokumen akademik berbasis Bucket Storage dengan navigasi folder, upload drag & drop, pencarian real-time, dan persistensi LocalStorage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
